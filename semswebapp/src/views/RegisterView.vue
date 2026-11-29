@@ -56,7 +56,7 @@ async function onSubmit() {
           v-model="email"
           type="email"
           required
-          placeholder="tucorreo@ejemplo.com"
+          :placeholder="t('tucorreo@ejemplo.com', 'you@example.com')"
           class="input-field"
         >
       </UiField>

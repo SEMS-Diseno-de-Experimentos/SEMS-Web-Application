@@ -555,7 +555,9 @@ export async function getConsumptionSummary(userId, days = 90, cargado = {}) {
     if (isNaN(d.getTime())) continue;
 
     const wk = isoWeekKey(d);
-    const w = weekMap.get(wk) ?? { key: wk, label: wk.replace("-S", " · Sem "), kwh: 0, cost: 0 };
+    // La etiqueta la escribe quien la pinta: aqui no se sabe en que idioma
+    // esta la interfaz, y "Sem" salia tal cual con la pagina en ingles.
+    const w = weekMap.get(wk) ?? { key: wk, kwh: 0, cost: 0 };
     w.kwh += r.kwh; w.cost += r.cost;
     weekMap.set(wk, w);
 

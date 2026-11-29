@@ -20,7 +20,7 @@ const props = defineProps({
   readings: { type: Array, default: null },
 });
 
-const { t } = useLangStore();
+const { t, lang } = useLangStore();
 const view = ref("weekly");
 
 const { data, isLoading, isError } = useQuery({
@@ -40,9 +40,19 @@ const viewOptions = computed(() => [
 ]);
 
 // Las claves mensuales llegan como "2026-07"; se muestran como "julio de 2026".
+// El mes se escribia siempre con el formato de es-PE, de modo que la pagina en
+// ingles mostraba "noviembre de 2026" en una tabla con cabeceras en ingles.
 function monthLabel(ym) {
   const d = new Date(ym + "-01T00:00:00");
-  return isNaN(d.getTime()) ? ym : d.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
+  if (isNaN(d.getTime())) return ym;
+  return d.toLocaleDateString(lang.value === "es" ? "es-PE" : "en-US",
+    { month: "long", year: "numeric" });
+}
+
+// Las claves semanales llegan como "2026-S47".
+function weekLabel(clave) {
+  const [anio, semana] = String(clave).split("-S");
+  return semana ? `${anio} · ${t("Sem", "Wk")} ${semana}` : String(clave);
 }
 </script>
 
@@ -94,7 +104,7 @@ function monthLabel(ym) {
             class="border-b border-slate-50 last:border-0 dark:border-navy-800/50"
           >
             <td class="py-3 font-medium capitalize text-slate-900 dark:text-white">
-              {{ view === "monthly" ? monthLabel(p.key) : p.label }}
+              {{ view === "monthly" ? monthLabel(p.key) : weekLabel(p.key) }}
             </td>
             <td class="py-3 text-right text-slate-600 dark:text-slate-300">
               {{ fmtKwh(p.kwh) }}
