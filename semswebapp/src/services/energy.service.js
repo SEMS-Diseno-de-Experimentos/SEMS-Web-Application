@@ -297,8 +297,12 @@ export async function getCurrentConsumption(siteId) {
   };
 }
 
-/** @returns {import("../types").EnergyMeter} */
-function mapMeter(m) {
+/**
+ * @param {object} m medidor tal como lo devuelve la API
+ * @param {Map<string, number>} ultimas kWh de la ultima lectura de cada medidor
+ * @returns {import("../types").EnergyMeter}
+ */
+function mapMeter(m, ultimas = new Map()) {
   return {
     meterId: m.id,
     name: m.model || m.meter_serial,
@@ -306,18 +310,41 @@ function mapMeter(m) {
     siteId: m.site_id ?? null,
     zoneId: m.zone_id ?? null,
     active: m.status === "active",
-    lastReadingKwh: 0,
+    lastReadingKwh: ultimas.get(m.id) ?? 0,
   };
 }
 
-/** @returns {Promise<import("../types").EnergyMeter[]>} */
+/**
+ * Medidores del usuario, con la ultima lectura de cada uno.
+ *
+ * El valor estaba fijado a cero, de modo que la ficha de todo medidor decia
+ * "0 kWh" aunque llevara semanas midiendo. La API no publica un acumulado por
+ * medidor, pero si las lecturas del usuario de mas reciente a mas antigua: con
+ * una sola peticion se saca la ultima de cada medidor, sin una llamada por
+ * aparato.
+ *
+ * @returns {Promise<import("../types").EnergyMeter[]>}
+ */
 export async function getMeters(userId) {
   if (DEMO_MODE) {
     await delay(250);
     return demoMeters;
   }
-  const { data } = await api.get(`${BASE}/energy-meters/user/${userId}`);
-  return (data ?? []).map(mapMeter);
+  const [medidores, lecturas] = await Promise.all([
+    api.get(`${BASE}/energy-meters/user/${userId}`),
+    // Si las lecturas fallan, los medidores se siguen listando: saber que
+    // aparatos hay importa mas que saber cuanto midio el ultimo.
+    api.get(`${BASE}/energy-readings/user/${userId}`, { params: { limit: 200 } })
+      .catch(() => ({ data: [] })),
+  ]);
+
+  const ultimas = new Map();
+  for (const r of lecturas.data ?? []) {
+    if (r.meter_id && !ultimas.has(r.meter_id)) {
+      ultimas.set(r.meter_id, r.energy_kwh ?? 0);
+    }
+  }
+  return (medidores.data ?? []).map((m) => mapMeter(m, ultimas));
 }
 
 /**
