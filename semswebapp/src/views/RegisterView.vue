@@ -66,8 +66,8 @@ async function onSubmit() {
           v-model="password"
           type="password"
           required
-          minlength="6"
-          :placeholder="t('Mínimo 6 caracteres', 'At least 6 characters')"
+          minlength="8"
+          :placeholder="t('Mínimo 8 caracteres', 'At least 8 characters')"
           class="input-field"
         >
       </UiField>
