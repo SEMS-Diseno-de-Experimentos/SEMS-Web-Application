@@ -56,9 +56,17 @@ export const SITE_LIMIT = {
   enterprise: Number.POSITIVE_INFINITY,
 };
 
-// Limite de dispositivos vinculados por plan (Enterprise = ilimitado).
+/**
+ * Medidores por local que concede cada plan (Enterprise = ilimitado).
+ *
+ * Los numeros son los del catalogo que siembra el backend
+ * (PlanSeeder, DEVICES_PER_SITE_LIMIT): 10, 50 e ilimitado. Antes aqui habia
+ * 3 y 10, de modo que la pantalla cortaba al cliente de Basico en 3 equipos
+ * cuando su plan le daba 10, y al de Pro en 10 cuando le daba 50: le ofrecia
+ * menos de lo que habia pagado.
+ */
 export const DEVICE_LIMIT = {
-  basico: 3,
-  pro: 10,
+  basico: 10,
+  pro: 50,
   enterprise: Number.POSITIVE_INFINITY,
 };
