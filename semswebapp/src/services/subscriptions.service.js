@@ -22,6 +22,29 @@ const BASE = "/api/v1";
 // ---------------------------------------------------------------------------
 
 /** @returns {"mes" | "año"} */
+/**
+ * Fecha del siguiente cobro, contada desde el alta.
+ *
+ * La API no publica ninguna: la suscripcion guarda cuando empezo y el plan en
+ * que periodo factura, y con eso la fecha se deduce. Se avanza desde el alta
+ * hasta pasar de hoy, de modo que una cuenta de hace meses ensena su proxima
+ * renovacion y no la primera.
+ */
+function proximaRenovacion(inicio, billing) {
+  const d = new Date(inicio ?? "");
+  if (isNaN(d.getTime())) return null;
+  const anual = String(billing ?? "").toLowerCase().startsWith("year")
+    || String(billing ?? "").toLowerCase().startsWith("annual");
+  const hoy = new Date();
+  let vueltas = 0;
+  while (d <= hoy && vueltas < 600) {
+    if (anual) d.setFullYear(d.getFullYear() + 1);
+    else d.setMonth(d.getMonth() + 1);
+    vueltas++;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
 function periodLabel(billing) {
   const b = String(billing ?? "").toLowerCase();
   return b.startsWith("year") || b.startsWith("annual") || b === "yearly" ? "año" : "mes";
@@ -60,6 +83,7 @@ function mapPlan(p) {
     name: p.Name ?? "Plan",
     price: p.Price ?? 0,
     period: periodLabel(p.BillingPeriod),
+    billing: p.BillingPeriod ?? "monthly",
     features: planFeatures(p),
     // El plan intermedio es el que se destaca. Antes el nivel se deducia
     // buscando "plus" en el nombre, que con el catalogo actual (Básico, Pro,
@@ -144,7 +168,12 @@ export async function getMySubscription(userId) {
     planId: raw.PlanID ?? "",
     planName: plan?.name ?? raw.PlanID ?? "Plan",
     status: normSubStatus(raw.Status),
-    renewalDate: (raw.EndDate ?? "").slice(0, 10) || "—",
+    // `EndDate` solo se rellena al cancelar: es la fecha en que la suscripcion
+    // termina, no la de la siguiente renovacion. Mostrarla como "se renueva el"
+    // dejaba un guion mientras estaba activa y, en cuanto el cliente cancelaba,
+    // le ensenaba la fecha de baja como si fuera su proximo cobro.
+    endsOn: (raw.EndDate ?? "").slice(0, 10) || null,
+    renewalDate: proximaRenovacion(raw.StartDate, plan?.billing),
     price: plan?.price ?? 0,
     period: plan?.period ?? "mes",
   };
