@@ -21,7 +21,7 @@ import { useLangStore } from "@/stores/lang";
  */
 const props = defineProps({ userId: { type: String, required: true } });
 
-const { t } = useLangStore();
+const { t, lang } = useLangStore();
 
 // Los mismos cortes que usa la regla de demanda: avisa al 85 % y el exceso
 // empieza al pasar del 100 %.
@@ -95,11 +95,17 @@ const mensaje = computed(() => {
   return null;
 });
 
+// La hora se mostraba en la zona del navegador. El producto mide suministros
+// peruanos y las franjas horarias de la tarifa son de Lima, asi que una lectura
+// de las 19:30 de Lima aparecia como 00:30 en cualquier equipo que no estuviera
+// en esa zona, y el usuario la leia como de madrugada.
 const hora = computed(() => {
   if (!actual.value?.measuredAt) return null;
-  return new Date(actual.value.measuredAt).toLocaleTimeString([], {
+  return new Date(actual.value.measuredAt).toLocaleTimeString(
+    lang.value === "es" ? "es-PE" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Lima",
   });
 });
 
