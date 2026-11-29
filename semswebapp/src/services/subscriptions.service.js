@@ -27,10 +27,27 @@ function periodLabel(billing) {
   return b.startsWith("year") || b.startsWith("annual") || b === "yearly" ? "año" : "mes";
 }
 
+/**
+ * Caracteristicas de un plan, con su valor cuando lo tiene.
+ *
+ * Antes se tomaba el nombre O el valor, nunca los dos, asi que los cupos se
+ * quedaban en la etiqueta: los tres planes mostraban "Locales incluidos" y
+ * "Medidores por local" sin ningun numero al lado. En la pagina de precios eso
+ * borra justo lo que los diferencia (1, 5 o ilimitados locales; 10, 50 o
+ * ilimitados medidores), que es lo que el cliente esta comparando.
+ */
 function planFeatures(p) {
   const feats = (p.PlanFeatures ?? [])
     .filter((f) => (f.FeatureCode ?? "").toUpperCase() !== "STRIPE_PRICE_ID")
-    .map((f) => f.FeatureName || f.FeatureValue || "")
+    .map((f) => {
+      const nombre = f.FeatureName || "";
+      const valor = String(f.FeatureValue ?? "").trim();
+      if (!nombre) return valor;
+      // "enabled" es el si/no de una caracteristica que se tiene o no se
+      // tiene; ahi el valor no aporta nada y el nombre ya lo dice todo.
+      if (!valor || valor.toLowerCase() === "enabled") return nombre;
+      return `${nombre}: ${valor}`;
+    })
     .filter(Boolean);
   if (feats.length > 0) return feats;
   return p.Description ? [p.Description] : [];
