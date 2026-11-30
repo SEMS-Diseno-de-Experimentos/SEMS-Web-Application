@@ -22,7 +22,7 @@ import {
 } from "@/services/energy.service";
 import { listDevices } from "@/services/devices.service";
 import GoalsCard from "@/components/GoalsCard.vue";
-import { getGoals } from "@/lib/goalsStore";
+import { getDeviceGoals, goalsVersion } from "@/lib/goalsStore";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 import { soles, kwh as fmtKwh } from "@/lib/format";
@@ -123,10 +123,13 @@ const trendMessage = computed(() => {
 });
 
 // Las metas las edita GoalsCard; aqui solo se leen para marcar quien se pasa.
-const goals = computed(() => getGoals(user.value?.id ?? "anon"));
+const deviceGoals = computed(() => {
+  void goalsVersion.value; // relee tras cada guardado
+  return getDeviceGoals(user.value?.id ?? "anon");
+});
 
 function goalFor(deviceId) {
-  return goals.value.perDevice[deviceId] ?? 0;
+  return deviceGoals.value[deviceId] ?? 0;
 }
 function isOverGoal(d) {
   const goal = goalFor(d.deviceId);

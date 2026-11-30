@@ -16,7 +16,7 @@ import { saveDeviceExtras } from "@/lib/deviceExtras";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 import { usePlanTier } from "@/composables/usePlan";
-import { DEVICE_LIMIT, TIER_LABEL } from "@/lib/plan";
+import { DEVICE_LIMIT, TIER_LABEL, isPlanQuotaError } from "@/lib/plan";
 
 const qc = useQueryClient();
 const { user } = storeToRefs(useAuthStore());
@@ -99,6 +99,9 @@ const create = useMutation({
     qc.invalidateQueries({ queryKey: ["devices"] });
     addOpen.value = false;
   },
+  onError: (error) => {
+    saveError.value = motivo(error);
+  },
 });
 
 const update = useMutation({
@@ -114,7 +117,34 @@ const update = useMutation({
     );
     editing.value = null;
   },
+  onError: (error) => {
+    saveError.value = motivo(error);
+  },
 });
+
+// El backend aplica el mismo cupo que la pantalla, pero la lista puede estar
+// desactualizada (otra pestaña, otro usuario del local). Ese 409 se explica
+// como lo que es, no como un fallo generico.
+const saveError = ref("");
+
+function motivo(error) {
+  if (isPlanQuotaError(error)) {
+    return t(
+      `Este local ya tiene los dispositivos que incluye tu plan ${tierLabel.value}. Mejora tu plan o retira uno.`,
+      `This site already has the devices your ${tierLabel.value} plan includes. Upgrade your plan or remove one.`
+    );
+  }
+  if (error?.response?.status === 409) {
+    return t(
+      "Ya existe un dispositivo con ese código externo.",
+      "A device with that external code already exists."
+    );
+  }
+  return t(
+    "No se pudo guardar el dispositivo. Inténtalo de nuevo.",
+    "Couldn't save the device. Please try again."
+  );
+}
 
 const remove = useMutation({
   mutationFn: deleteDevice,
@@ -137,11 +167,13 @@ const modalOpen = computed(() => addOpen.value || Boolean(editing.value));
 const saving = computed(() => create.isPending.value || update.isPending.value);
 
 function closeModal() {
+  saveError.value = "";
   addOpen.value = false;
   editing.value = null;
 }
 
 function onSubmit({ payload, extras }) {
+  saveError.value = "";
   if (editing.value) {
     update.mutate({ id: editing.value.deviceId, payload, extras });
   } else {
@@ -294,6 +326,7 @@ function onSubmit({ payload, extras }) {
       :loading="saving"
       :sites="sites ?? []"
       :zones="zones ?? []"
+      :error="saveError"
       @close="closeModal"
       @submit="onSubmit"
       @site-change="selectedSiteId = $event"

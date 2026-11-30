@@ -70,3 +70,17 @@ export const DEVICE_LIMIT = {
   pro: 50,
   enterprise: Number.POSITIVE_INFINITY,
 };
+
+/**
+ * El error es el 409 del backend por agotar el cupo del plan?
+ *
+ * El servidor tambien responde 409 por un codigo repetido, y cada caso pide una
+ * salida distinta (cambiar de plan o corregir el codigo). Se distinguen por el
+ * mensaje, que en el cupo siempre dice "plan includes".
+ *
+ * @param {unknown} error
+ */
+export function isPlanQuotaError(error) {
+  const res = /** @type {any} */ (error)?.response;
+  return res?.status === 409 && /plan includes/i.test(res?.data?.message ?? "");
+}
