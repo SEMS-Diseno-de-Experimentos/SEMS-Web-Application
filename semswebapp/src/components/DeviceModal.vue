@@ -105,7 +105,10 @@ function deviceTypeLabel(opt) {
 }
 
 function profileLabel(p) {
-  return p.watts > 0 ? `${p.name} (${p.watts} W)` : p.name;
+  // Los perfiles traen nombre en ambos idiomas; antes la lista salia en
+  // castellano aunque la interfaz estuviera en ingles.
+  const nombre = t(p.name, p.nameEn ?? p.name);
+  return p.watts > 0 ? `${nombre} (${p.watts} W)` : nombre;
 }
 </script>
 

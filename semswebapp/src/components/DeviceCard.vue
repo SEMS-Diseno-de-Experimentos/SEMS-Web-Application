@@ -116,7 +116,7 @@ const profile = computed(() => profileById(extras.value.profileId));
       >
         <span class="text-slate-500 dark:text-slate-400">{{ t("Perfil / potencia", "Profile / power") }}</span>
         <span class="truncate font-medium text-slate-900 dark:text-white">
-          {{ profile.name }} · {{ profile.watts }} W
+          {{ t(profile.name, profile.nameEn ?? profile.name) }} · {{ profile.watts }} W
         </span>
       </div>
     </div>
