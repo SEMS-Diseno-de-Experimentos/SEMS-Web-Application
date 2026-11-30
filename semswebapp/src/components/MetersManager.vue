@@ -18,6 +18,7 @@ import {
 import { getMyOrganization, listSites, listZones } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
 import { kwh as fmtKwh } from "@/lib/format";
+import { isPlanQuotaError } from "@/lib/plan";
 
 const props = defineProps({ userId: { type: String, required: true } });
 
@@ -111,11 +112,18 @@ const link = useMutation({
     error.value = "";
     qc.invalidateQueries({ queryKey: ["meters", props.userId] });
   },
-  onError: () => {
-    error.value = t(
-      "No se pudo vincular el medidor. Revisa el código de serie.",
-      "Couldn't link the meter. Check the serial code."
-    );
+  onError: (err) => {
+    // El 409 del cupo no tiene nada que ver con el codigo de serie: decir
+    // "revisa el codigo" mandaba al usuario a buscar un error que no existe.
+    error.value = isPlanQuotaError(err)
+      ? t(
+        "Este local ya tiene los medidores que incluye tu plan. Mejora tu plan o desactiva uno.",
+        "This site already has the meters your plan includes. Upgrade your plan or deactivate one."
+      )
+      : t(
+        "No se pudo vincular el medidor. Revisa el código de serie.",
+        "Couldn't link the meter. Check the serial code."
+      );
   },
 });
 
