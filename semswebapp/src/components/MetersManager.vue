@@ -219,7 +219,7 @@ function confirmUnlink(meterId) {
               {{ m.name }}
             </p>
             <p class="text-xs text-slate-400">
-              {{ t("Lectura acumulada", "Total reading") }}: {{ fmtKwh(m.lastReadingKwh) }}
+              {{ t("Última lectura", "Last reading") }}: {{ fmtKwh(m.lastReadingKwh) }}
             </p>
             <p
               v-if="ubicacion(m)"

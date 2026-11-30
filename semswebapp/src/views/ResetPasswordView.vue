@@ -21,10 +21,10 @@ const error = ref("");
 
 async function onSubmit() {
   error.value = "";
-  if (password.value.length < 6) {
+  if (password.value.length < 8) {
     error.value = t(
-      "La contraseña debe tener al menos 6 caracteres.",
-      "Password must be at least 6 characters."
+      "La contraseña debe tener al menos 8 caracteres.",
+      "Password must be at least 8 characters."
     );
     return;
   }

@@ -222,8 +222,13 @@ function isRemoving(id) {
             </span>
           </div>
           <p class="mt-1 text-sm text-blue-100/80">
-            {{ soles(sub.price) }} / {{ sub.period }} · {{ t("se renueva el", "renews on") }}
-            {{ sub.renewalDate }}
+            {{ soles(sub.price) }} / {{ sub.period }}
+            <template v-if="sub.endsOn">
+              · {{ t("termina el", "ends on") }} {{ sub.endsOn }}
+            </template>
+            <template v-else-if="sub.renewalDate">
+              · {{ t("se renueva el", "renews on") }} {{ sub.renewalDate }}
+            </template>
           </p>
         </div>
         <button

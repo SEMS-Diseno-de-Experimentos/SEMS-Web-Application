@@ -56,7 +56,7 @@ async function onSubmit() {
           v-model="email"
           type="email"
           required
-          placeholder="tucorreo@ejemplo.com"
+          :placeholder="t('tucorreo@ejemplo.com', 'you@example.com')"
           class="input-field"
         >
       </UiField>
@@ -66,8 +66,8 @@ async function onSubmit() {
           v-model="password"
           type="password"
           required
-          minlength="6"
-          :placeholder="t('Mínimo 6 caracteres', 'At least 6 characters')"
+          minlength="8"
+          :placeholder="t('Mínimo 8 caracteres', 'At least 8 characters')"
           class="input-field"
         >
       </UiField>
