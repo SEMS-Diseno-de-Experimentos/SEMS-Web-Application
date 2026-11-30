@@ -1,12 +1,14 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { Target, Save, Check } from "lucide-vue-next";
 import UiCard from "@/components/ui/UiCard.vue";
 import UiCardTitle from "@/components/ui/UiCardTitle.vue";
 import UiButton from "@/components/ui/UiButton.vue";
 import UiField from "@/components/ui/UiField.vue";
 import UiEmptyState from "@/components/ui/UiEmptyState.vue";
-import { getGoals, saveGoals } from "@/lib/goalsStore";
+import { getDeviceGoals, saveDeviceGoals } from "@/lib/goalsStore";
+import { getMonthlyGoal, saveMonthlyGoal } from "@/services/goals.service";
 import { useLangStore } from "@/stores/lang";
 import { kwh as fmtKwh } from "@/lib/format";
 
@@ -24,15 +26,35 @@ const props = defineProps({
 
 const { t } = useLangStore();
 
-const goals = ref(getGoals(props.userId));
+const qc = useQueryClient();
+const goals = ref({ monthlyKwh: 0, perDevice: getDeviceGoals(props.userId) });
 const guardado = ref(false);
 let timer = null;
 
+// La mensual viene de la cuenta: se ve igual en cualquier navegador.
+const { data: monthly } = useQuery({
+  queryKey: computed(() => ["goals", props.userId]),
+  queryFn: () => getMonthlyGoal(props.userId),
+  enabled: computed(() => Boolean(props.userId)),
+});
+watch(monthly, (kwh) => {
+  if (kwh != null) goals.value.monthlyKwh = kwh;
+}, { immediate: true });
+
+const save = useMutation({
+  mutationFn: () => saveMonthlyGoal(props.userId, Number(goals.value.monthlyKwh) || 0),
+  onSuccess: (kwh) => {
+    qc.setQueryData(["goals", props.userId], kwh);
+    saveDeviceGoals(props.userId, goals.value.perDevice);
+    guardado.value = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => (guardado.value = false), 2000);
+  },
+});
+
 function onSave() {
-  saveGoals(props.userId, goals.value);
-  guardado.value = true;
-  clearTimeout(timer);
-  timer = setTimeout(() => (guardado.value = false), 2000);
+  guardado.value = false;
+  save.mutate();
 }
 
 const equipos = computed(() => props.consumption ?? []);
@@ -97,7 +119,10 @@ const equipos = computed(() => props.consumption ?? []);
       </div>
 
       <div class="flex items-center gap-3">
-        <UiButton type="submit">
+        <UiButton
+          type="submit"
+          :disabled="save.isPending.value"
+        >
           <Save class="h-4 w-4" /> {{ t("Guardar metas", "Save goals") }}
         </UiButton>
         <span
@@ -106,11 +131,18 @@ const equipos = computed(() => props.consumption ?? []);
         >
           <Check class="h-4 w-4" /> {{ t("Guardado", "Saved") }}
         </span>
+        <span
+          v-if="save.isError.value"
+          role="alert"
+          class="text-sm font-semibold text-red-600 dark:text-red-400"
+        >
+          {{ t("No se pudieron guardar las metas.", "Couldn't save the goals.") }}
+        </span>
       </div>
       <p class="text-xs text-slate-400">
         {{ t(
-          "Las metas se guardan en este navegador.",
-          "Goals are stored in this browser.",
+          "La meta mensual se guarda en tu cuenta; las metas por equipo, en este navegador.",
+          "The monthly goal is saved to your account; per-device goals, in this browser.",
         ) }}
       </p>
     </form>
