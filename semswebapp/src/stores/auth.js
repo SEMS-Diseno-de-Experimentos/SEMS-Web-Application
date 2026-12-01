@@ -103,6 +103,15 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  /**
+   * Cambia la contrasena y se queda con la sesion nueva que devuelve el
+   * backend: la anterior deja de servir para renovarse.
+   */
+  async function changePassword(currentPassword, newPassword) {
+    const res = await authService.changePassword(currentPassword, newPassword);
+    persist(res.token, { ...user.value, ...res.user });
+  }
+
   /** Borra la cuenta en el servidor y sale como en un logout. */
   async function deleteAccount() {
     await authService.deleteAccount();
@@ -128,6 +137,7 @@ export const useAuthStore = defineStore("auth", () => {
     loginWithGoogle,
     register,
     updateProfile,
+    changePassword,
     deleteAccount,
     logout,
   };

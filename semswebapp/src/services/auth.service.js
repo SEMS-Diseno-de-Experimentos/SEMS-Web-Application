@@ -164,6 +164,23 @@ export async function updateProfile({ fullName, segment }) {
  * Borra la cuenta de quien esta conectado. La organizacion y sus locales se
  * quedan para el resto de miembros; la suscripcion se cancela.
  */
+/**
+ * Cambia la contrasena de quien ya inicio sesion.
+ *
+ * El backend cierra las demas sesiones y devuelve una nueva para esta, por eso
+ * la respuesta trae token igual que el login.
+ *
+ * @returns {Promise<import("../types").AuthResponse>}
+ */
+export async function changePassword(currentPassword, newPassword) {
+  if (DEMO_MODE) {
+    await delay(300);
+    return { token: "demo-token", user: demoUser };
+  }
+  const { data } = await api.put("/api/v1/users/me/password", { currentPassword, newPassword });
+  return { token: data.token, user: mapUser(data) };
+}
+
 export async function deleteAccount() {
   if (DEMO_MODE) {
     await delay(300);

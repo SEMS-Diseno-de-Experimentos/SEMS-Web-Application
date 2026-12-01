@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from "vue";
 import { storeToRefs } from "pinia";
-import { User as UserIcon, Mail, Shield, Save, Check, Sun, Moon, Languages, Users, Trash2 } from "lucide-vue-next";
+import { User as UserIcon, Mail, Shield, Save, Check, Sun, Moon, Languages, Users, Trash2, KeyRound } from "lucide-vue-next";
 import UiCard from "@/components/ui/UiCard.vue";
 import UiCardTitle from "@/components/ui/UiCardTitle.vue";
 import UiBadge from "@/components/ui/UiBadge.vue";
@@ -59,6 +59,54 @@ async function onSave() {
     );
   } finally {
     saving.value = false;
+  }
+}
+
+// Cambio de contrasena. Se pide la actual aunque haya sesion: una computadora
+// que alguien dejo abierta no debe bastar para quedarse con la cuenta.
+const claveActual = ref("");
+const claveNueva = ref("");
+const claveRepetida = ref("");
+const cambiandoClave = ref(false);
+const claveCambiada = ref(false);
+const errorClave = ref("");
+
+const errorLocalClave = computed(() => {
+  if (claveNueva.value && claveNueva.value.length < 8)
+    return t("La nueva contraseña debe tener al menos 8 caracteres.", "The new password must be at least 8 characters.");
+  if (claveRepetida.value && claveRepetida.value !== claveNueva.value)
+    return t("Las contraseñas nuevas no coinciden.", "The new passwords don't match.");
+  return "";
+});
+const puedeCambiarClave = computed(
+  () =>
+    claveActual.value &&
+    claveNueva.value.length >= 8 &&
+    claveNueva.value === claveRepetida.value &&
+    !cambiandoClave.value
+);
+
+async function onChangePassword() {
+  if (!puedeCambiarClave.value) return;
+  cambiandoClave.value = true;
+  errorClave.value = "";
+  claveCambiada.value = false;
+  try {
+    await authStore.changePassword(claveActual.value, claveNueva.value);
+    claveActual.value = claveNueva.value = claveRepetida.value = "";
+    claveCambiada.value = true;
+  } catch (e) {
+    const mensaje = String(e?.response?.data?.message ?? "");
+    errorClave.value = /current password/i.test(mensaje)
+      ? t(
+          "La contraseña actual no es correcta. Si entraste con Google, usa «¿Olvidaste tu contraseña?» en el inicio de sesión para crear una.",
+          "The current password is wrong. If you signed in with Google, use “Forgot password?” on the sign-in page to create one."
+        )
+      : /different/i.test(mensaje)
+        ? t("La nueva contraseña debe ser distinta de la actual.", "The new password must be different from the current one.")
+        : t("No se pudo cambiar la contraseña. Inténtalo de nuevo.", "Couldn't change the password. Please try again.");
+  } finally {
+    cambiandoClave.value = false;
   }
 }
 
@@ -128,73 +176,142 @@ const segments = computed(() => [
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Datos de la cuenta -->
-      <UiCard>
-        <UiCardTitle>
-          {{ t("Datos de la cuenta", "Account details") }}
-          <template #action>
-            <UserIcon class="h-4 w-4 text-slate-400" />
-          </template>
-        </UiCardTitle>
+      <div class="space-y-6">
+        <!-- Datos de la cuenta -->
+        <UiCard>
+          <UiCardTitle>
+            {{ t("Datos de la cuenta", "Account details") }}
+            <template #action>
+              <UserIcon class="h-4 w-4 text-slate-400" />
+            </template>
+          </UiCardTitle>
 
-        <form
-          class="space-y-4"
-          @submit.prevent="onSave"
-        >
-          <UiField :label="t('Nombre para mostrar', 'Display name')">
-            <input
-              v-model="fullName"
-              :placeholder="t('Tu nombre', 'Your name')"
-              class="input-field"
-            >
-          </UiField>
-
-          <UiField :label="t('Correo electrónico', 'Email')">
-            <div
-              class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500 dark:border-navy-800 dark:bg-navy-950/60 dark:text-slate-400"
-            >
-              <Mail class="h-4 w-4 shrink-0" />
-              <span class="truncate">{{ user?.email }}</span>
-            </div>
-            <p class="mt-1 text-xs text-slate-400">
-              {{ t("El correo no se puede cambiar aquí.", "Email can't be changed here.") }}
-            </p>
-          </UiField>
-
-          <UiField :label="t('Rol', 'Role')">
-            <div class="flex items-center gap-2">
-              <span
-                class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"
+          <form
+            class="space-y-4"
+            @submit.prevent="onSave"
+          >
+            <UiField :label="t('Nombre para mostrar', 'Display name')">
+              <input
+                v-model="fullName"
+                :placeholder="t('Tu nombre', 'Your name')"
+                class="input-field"
               >
-                <Shield class="h-4 w-4" />
-              </span>
-              <UiBadge color="blue">
-                {{ roleLabel }}
-              </UiBadge>
-            </div>
-          </UiField>
+            </UiField>
 
-          <div class="flex items-center gap-3 pt-1">
-            <UiButton
-              type="submit"
-              :disabled="!dirty || saving"
-            >
-              <Save class="h-4 w-4" />
-              {{ saving ? t("Guardando...", "Saving...") : t("Guardar cambios", "Save changes") }}
-            </UiButton>
-            <span
-              v-if="saved"
-              class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400"
-            >
-              <Check class="h-4 w-4" /> {{ t("Guardado", "Saved") }}
-            </span>
-            <span
-              v-else-if="error"
+            <UiField :label="t('Correo electrónico', 'Email')">
+              <div
+                class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500 dark:border-navy-800 dark:bg-navy-950/60 dark:text-slate-400"
+              >
+                <Mail class="h-4 w-4 shrink-0" />
+                <span class="truncate">{{ user?.email }}</span>
+              </div>
+              <p class="mt-1 text-xs text-slate-400">
+                {{ t("El correo no se puede cambiar aquí.", "Email can't be changed here.") }}
+              </p>
+            </UiField>
+
+            <UiField :label="t('Rol', 'Role')">
+              <div class="flex items-center gap-2">
+                <span
+                  class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300"
+                >
+                  <Shield class="h-4 w-4" />
+                </span>
+                <UiBadge color="blue">
+                  {{ roleLabel }}
+                </UiBadge>
+              </div>
+            </UiField>
+
+            <div class="flex items-center gap-3 pt-1">
+              <UiButton
+                type="submit"
+                :disabled="!dirty || saving"
+              >
+                <Save class="h-4 w-4" />
+                {{ saving ? t("Guardando...", "Saving...") : t("Guardar cambios", "Save changes") }}
+              </UiButton>
+              <span
+                v-if="saved"
+                class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400"
+              >
+                <Check class="h-4 w-4" /> {{ t("Guardado", "Saved") }}
+              </span>
+              <span
+                v-else-if="error"
+                class="text-sm font-medium text-rose-600 dark:text-rose-400"
+              >{{ error }}</span>
+            </div>
+          </form>
+        </UiCard>
+
+        <!-- Contrasena -->
+        <UiCard>
+          <UiCardTitle>
+            {{ t("Contraseña", "Password") }}
+            <template #action>
+              <KeyRound class="h-4 w-4 text-slate-400" />
+            </template>
+          </UiCardTitle>
+
+          <form
+            class="space-y-4"
+            @submit.prevent="onChangePassword"
+          >
+            <UiField :label="t('Contraseña actual', 'Current password')">
+              <input
+                v-model="claveActual"
+                type="password"
+                autocomplete="current-password"
+                class="input-field"
+              >
+            </UiField>
+            <UiField :label="t('Nueva contraseña', 'New password')">
+              <input
+                v-model="claveNueva"
+                type="password"
+                autocomplete="new-password"
+                class="input-field"
+              >
+            </UiField>
+            <UiField :label="t('Repite la nueva contraseña', 'Repeat the new password')">
+              <input
+                v-model="claveRepetida"
+                type="password"
+                autocomplete="new-password"
+                class="input-field"
+              >
+            </UiField>
+
+            <p
+              v-if="errorLocalClave || errorClave"
+              role="alert"
               class="text-sm font-medium text-rose-600 dark:text-rose-400"
-            >{{ error }}</span>
-          </div>
-        </form>
-      </UiCard>
+            >
+              {{ errorLocalClave || errorClave }}
+            </p>
+            <p class="text-xs text-slate-400">
+              {{ t("Al cambiarla se cierran tus sesiones en otros equipos.", "Changing it signs you out on other devices.") }}
+            </p>
+
+            <div class="flex items-center gap-3">
+              <UiButton
+                type="submit"
+                :disabled="!puedeCambiarClave"
+              >
+                <KeyRound class="h-4 w-4" />
+                {{ cambiandoClave ? t("Cambiando...", "Changing...") : t("Cambiar contraseña", "Change password") }}
+              </UiButton>
+              <span
+                v-if="claveCambiada"
+                class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400"
+              >
+                <Check class="h-4 w-4" /> {{ t("Contraseña actualizada", "Password updated") }}
+              </span>
+            </div>
+          </form>
+        </UiCard>
+      </div>
 
       <div class="space-y-6">
         <!-- Segmento -->
