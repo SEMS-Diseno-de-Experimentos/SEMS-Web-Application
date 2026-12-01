@@ -29,6 +29,10 @@ const SEND_AUTH = true;
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
   if (SEND_AUTH && token) config.headers.Authorization = `Bearer ${token}`;
+  // La API responde en ingles por defecto y en espanol latinoamericano si se
+  // le pide. Se toma el idioma del documento, que es el que eligio la persona
+  // y que el store de idioma mantiene al dia.
+  config.headers["Accept-Language"] = document.documentElement.lang === "es" ? "es-419" : "en-US";
   return config;
 });
 

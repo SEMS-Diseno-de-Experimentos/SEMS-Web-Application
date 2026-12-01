@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
 import TrialBanner from "@/components/TrialBanner.vue";
+import LegalLinks from "@/components/LegalLinks.vue";
 import { useLangStore } from "@/stores/lang";
 
 const route = useRoute();
@@ -36,6 +37,7 @@ const title = computed(() => {
         <TrialBanner />
         <RouterView />
       </main>
+      <LegalLinks class="px-5 pb-6 lg:px-8" />
     </div>
   </div>
 </template>

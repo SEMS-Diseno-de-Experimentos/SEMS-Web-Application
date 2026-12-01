@@ -1,4 +1,5 @@
 <script setup>
+import LegalLinks from "@/components/LegalLinks.vue";
 import { Zap } from "lucide-vue-next";
 import { useLangStore } from "@/stores/lang";
 
@@ -65,6 +66,7 @@ const { t } = useLangStore();
           {{ subtitle }}
         </p>
         <slot />
+        <LegalLinks class="mt-10" />
       </div>
     </div>
   </div>
