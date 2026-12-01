@@ -131,7 +131,17 @@ const isPaid = computed(() => Boolean(planName.value) && (subscription.value?.pr
           {{ t("Plan", "Plan") }} {{ planName }}
         </p>
         <p class="mt-1 text-xs text-blue-100/90">
-          {{ t("Tu plan está activo. Administra tu suscripción.", "Your plan is active. Manage your subscription.") }}
+          <!-- En prueba el plan tiene precio pero aun no se pago: decir "activo"
+               ocultaba justo lo que el usuario tiene que resolver antes del dia 30. -->
+          <template v-if="subscription?.status === 'TRIAL'">
+            {{ t(`Prueba gratis: quedan ${subscription.trialDaysLeft ?? 0} días.`, `Free trial: ${subscription.trialDaysLeft ?? 0} days left.`) }}
+          </template>
+          <template v-else-if="subscription?.status === 'EXPIRED'">
+            {{ t("Tu prueba terminó. Elige un plan para seguir.", "Your trial ended. Choose a plan to continue.") }}
+          </template>
+          <template v-else>
+            {{ t("Tu plan está activo. Administra tu suscripción.", "Your plan is active. Manage your subscription.") }}
+          </template>
         </p>
       </template>
       <template v-else>
