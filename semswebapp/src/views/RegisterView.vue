@@ -1,4 +1,5 @@
 <script setup>
+import { TERMS_URL, PRIVACY_URL } from "@/lib/legal";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
@@ -83,6 +84,25 @@ async function onSubmit() {
         class="text-sm text-rose-600"
       >
         {{ error }}
+      </p>
+
+      <!-- Aceptacion explicita: crear la cuenta inicia la prueba y el
+           tratamiento de datos, y eso tiene que estar dicho antes del clic. -->
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {{ t("Al crear la cuenta aceptas los", "By creating an account you accept the") }}
+        <a
+          :href="TERMS_URL"
+          target="_blank"
+          rel="noopener"
+          class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+        >{{ t("Términos y condiciones", "Terms and Conditions") }}</a>
+        {{ t("y la", "and the") }}
+        <a
+          :href="PRIVACY_URL"
+          target="_blank"
+          rel="noopener"
+          class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+        >{{ t("política de privacidad", "privacy policy") }}</a>.
       </p>
 
       <button
