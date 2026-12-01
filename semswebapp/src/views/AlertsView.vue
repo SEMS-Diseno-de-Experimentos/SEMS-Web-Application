@@ -28,10 +28,13 @@ import { markEpisodeOpened } from "@/services/experiments.service";
 import { kwh as fmtKwh } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
+import { textoEn } from "@/lib/alertText";
 
 const qc = useQueryClient();
 const { user } = storeToRefs(useAuthStore());
-const { t } = useLangStore();
+const langStore = useLangStore();
+const { t } = langStore;
+const lang = computed(() => langStore.lang);
 const route = useRoute();
 const router = useRouter();
 
@@ -227,7 +230,7 @@ function isResolving(id) {
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                  {{ a.title }}
+                  {{ textoEn(a, lang).title }}
                 </p>
                 <UiBadge color="slate">
                   {{ typeLabel[a.type] }}
@@ -238,7 +241,7 @@ function isResolving(id) {
                 </UiBadge>
               </div>
               <p class="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">
-                {{ a.message }}
+                {{ textoEn(a, lang).message }}
               </p>
               <div class="mt-2 flex items-center justify-between gap-2">
                 <span class="text-[11px] text-slate-400">

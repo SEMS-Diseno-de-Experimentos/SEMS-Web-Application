@@ -1,6 +1,7 @@
 import { api, DEMO_MODE, delay } from "@/lib/api";
 import { demoAlerts, demoThresholds, demoPreferences } from "@/lib/demoExtra";
 import { listDevices } from "./devices.service";
+import { espanolDe } from "@/lib/alertText";
 
 // Modulo de alertas del backend.
 const BASE = "/api/v1";
@@ -67,6 +68,7 @@ export async function getAlerts(userId, cargado = {}) {
       title: str(a.title, a.message, "Alerta"),
       deviceName: nameById.get(id) || (id ? `Dispositivo ${id.slice(0, 6)}` : ""),
       message: str(a.message),
+      es: espanolDe(a),
       severity: normSeverity(a.severity),
       status: normStatus(a.status),
       createdAt: str(a.triggered_at).slice(0, 16).replace("T", " "),
