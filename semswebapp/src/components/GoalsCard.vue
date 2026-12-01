@@ -7,8 +7,12 @@ import UiCardTitle from "@/components/ui/UiCardTitle.vue";
 import UiButton from "@/components/ui/UiButton.vue";
 import UiField from "@/components/ui/UiField.vue";
 import UiEmptyState from "@/components/ui/UiEmptyState.vue";
-import { getDeviceGoals, saveDeviceGoals } from "@/lib/goalsStore";
-import { getMonthlyGoal, saveMonthlyGoal } from "@/services/goals.service";
+import {
+  getGoals,
+  saveGoals,
+  legacyDeviceGoals,
+  forgetLegacyDeviceGoals,
+} from "@/services/goals.service";
 import { useLangStore } from "@/stores/lang";
 import { kwh as fmtKwh } from "@/lib/format";
 
@@ -27,25 +31,33 @@ const props = defineProps({
 const { t } = useLangStore();
 
 const qc = useQueryClient();
-const goals = ref({ monthlyKwh: 0, perDevice: getDeviceGoals(props.userId) });
+const goals = ref({ monthlyKwh: 0, perDevice: {} });
 const guardado = ref(false);
 let timer = null;
 
-// La mensual viene de la cuenta: se ve igual en cualquier navegador.
-const { data: monthly } = useQuery({
+// Todas las metas vienen de la cuenta: se ven igual en cualquier navegador.
+// El monitoreo lee la misma consulta, asi que se entera del guardado al
+// instante.
+const { data: remotas } = useQuery({
   queryKey: computed(() => ["goals", props.userId]),
-  queryFn: () => getMonthlyGoal(props.userId),
+  queryFn: () => getGoals(props.userId),
   enabled: computed(() => Boolean(props.userId)),
 });
-watch(monthly, (kwh) => {
-  if (kwh != null) goals.value.monthlyKwh = kwh;
+watch(remotas, (g) => {
+  if (!g) return;
+  // Si la cuenta aun no tiene metas por equipo, se proponen las que quedaron
+  // en este navegador de la version anterior; se suben al guardar.
+  const perDevice = Object.keys(g.perDevice).length > 0
+    ? g.perDevice
+    : legacyDeviceGoals(props.userId);
+  goals.value = { monthlyKwh: g.monthlyKwh, perDevice: { ...perDevice } };
 }, { immediate: true });
 
 const save = useMutation({
-  mutationFn: () => saveMonthlyGoal(props.userId, Number(goals.value.monthlyKwh) || 0),
-  onSuccess: (kwh) => {
-    qc.setQueryData(["goals", props.userId], kwh);
-    saveDeviceGoals(props.userId, goals.value.perDevice);
+  mutationFn: () => saveGoals(props.userId, goals.value),
+  onSuccess: (g) => {
+    qc.setQueryData(["goals", props.userId], g);
+    forgetLegacyDeviceGoals(props.userId);
     guardado.value = true;
     clearTimeout(timer);
     timer = setTimeout(() => (guardado.value = false), 2000);
@@ -141,8 +153,8 @@ const equipos = computed(() => props.consumption ?? []);
       </div>
       <p class="text-xs text-slate-400">
         {{ t(
-          "La meta mensual se guarda en tu cuenta; las metas por equipo, en este navegador.",
-          "The monthly goal is saved to your account; per-device goals, in this browser.",
+          "Las metas se guardan en tu cuenta.",
+          "Goals are saved to your account.",
         ) }}
       </p>
     </form>

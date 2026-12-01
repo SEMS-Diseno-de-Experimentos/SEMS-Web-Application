@@ -22,7 +22,7 @@ import {
 } from "@/services/energy.service";
 import { listDevices } from "@/services/devices.service";
 import GoalsCard from "@/components/GoalsCard.vue";
-import { getDeviceGoals, goalsVersion } from "@/lib/goalsStore";
+import { getGoals } from "@/services/goals.service";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 import { soles, kwh as fmtKwh } from "@/lib/format";
@@ -123,10 +123,14 @@ const trendMessage = computed(() => {
 });
 
 // Las metas las edita GoalsCard; aqui solo se leen para marcar quien se pasa.
-const deviceGoals = computed(() => {
-  void goalsVersion.value; // relee tras cada guardado
-  return getDeviceGoals(user.value?.id ?? "anon");
+// Misma clave que GoalsCard: al guardar, la cache se actualiza y esta vista
+// lo ve sin volver a pedirlo.
+const { data: metas } = useQuery({
+  queryKey: computed(() => ["goals", user.value?.id]),
+  queryFn: () => getGoals(user.value.id),
+  enabled: computed(() => Boolean(user.value?.id)),
 });
+const deviceGoals = computed(() => metas.value?.perDevice ?? {});
 
 function goalFor(deviceId) {
   return deviceGoals.value[deviceId] ?? 0;
