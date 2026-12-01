@@ -4,7 +4,7 @@
  * @module types/billing
  */
 
-/** @typedef {"ACTIVE" | "TRIAL" | "CANCELED" | "PAST_DUE"} SubscriptionStatus */
+/** @typedef {"ACTIVE" | "TRIAL" | "EXPIRED" | "CANCELED" | "PAST_DUE"} SubscriptionStatus */
 /** @typedef {"PAID" | "PENDING" | "FAILED"} InvoiceStatus */
 
 /**

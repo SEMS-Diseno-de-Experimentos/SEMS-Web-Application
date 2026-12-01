@@ -93,8 +93,19 @@ function mapPlan(p) {
   };
 }
 
+/**
+ * Dias de prueba que quedan, redondeando hacia arriba (con medio dia queda 1).
+ * @param {string | null | undefined} endIso fin de la prueba
+ * @param {number} [now]
+ */
+export function trialDaysLeft(endIso, now = Date.now()) {
+  const fin = new Date(endIso ?? "").getTime();
+  if (isNaN(fin)) return null;
+  return Math.max(0, Math.ceil((fin - now) / 86_400_000));
+}
+
 /** @returns {import("../types/billing").SubscriptionStatus} */
-function normSubStatus(s) {
+export function normSubStatus(s) {
   switch (String(s ?? "").toUpperCase()) {
     case "CANCELLED":
     case "CANCELED":
@@ -102,6 +113,8 @@ function normSubStatus(s) {
     case "TRIAL":
     case "TRIALING":
       return "TRIAL";
+    case "EXPIRED":
+      return "EXPIRED";
     case "PAST_DUE":
     case "UNPAID":
       return "PAST_DUE";
@@ -160,20 +173,26 @@ export async function getMySubscription(userId) {
   const plans = plansRes.status === "fulfilled" ? plansRes.value : [];
   if (subs.length === 0) return null;
 
-  // Preferimos una activa; si no, la primera.
-  const raw = subs.find((s) => normSubStatus(s.Status) === "ACTIVE") ?? subs[0];
+  // Preferimos la pagada; si no, la prueba (vigente o vencida); si no, la primera.
+  const raw = subs.find((s) => normSubStatus(s.Status) === "ACTIVE")
+    ?? subs.find((s) => ["TRIAL", "EXPIRED"].includes(normSubStatus(s.Status)))
+    ?? subs[0];
+  const status = normSubStatus(raw.Status);
   const plan = plans.find((p) => p.id === raw.PlanID);
   return {
     id: raw.SubscriptionID ?? "",
     planId: raw.PlanID ?? "",
     planName: plan?.name ?? raw.PlanID ?? "Plan",
-    status: normSubStatus(raw.Status),
+    status,
+    // En prueba, EndDate es el ultimo dia gratis.
+    trialEndsOn: status === "TRIAL" || status === "EXPIRED" ? (raw.EndDate ?? "").slice(0, 10) || null : null,
+    trialDaysLeft: status === "TRIAL" ? trialDaysLeft(raw.EndDate) : null,
     // `EndDate` solo se rellena al cancelar: es la fecha en que la suscripcion
     // termina, no la de la siguiente renovacion. Mostrarla como "se renueva el"
     // dejaba un guion mientras estaba activa y, en cuanto el cliente cancelaba,
     // le ensenaba la fecha de baja como si fuera su proximo cobro.
-    endsOn: (raw.EndDate ?? "").slice(0, 10) || null,
-    renewalDate: proximaRenovacion(raw.StartDate, plan?.billing),
+    endsOn: status === "CANCELED" ? (raw.EndDate ?? "").slice(0, 10) || null : null,
+    renewalDate: status === "ACTIVE" ? proximaRenovacion(raw.StartDate, plan?.billing) : null,
     price: plan?.price ?? 0,
     period: plan?.period ?? "mes",
   };
@@ -333,7 +352,10 @@ export async function createCheckoutSession(args) {
   const { data } = await api.post(`${BASE}/payments/checkout-session`, {
     user_id: args.userId,
     subscription_id: args.subscriptionId,
-    amount: args.amount,
+    // Con plan_id el monto lo pone el servidor y el plan se aplica al confirmar
+    // el cobro. El monto solo se manda al pagar una factura pendiente.
+    plan_id: args.planId,
+    amount: args.planId ? undefined : args.amount,
     currency: "pen",
     // El backend lee `plan_name` y con el arma la linea de la pagina de pago.
     // Enviandolo como `product_name` no llegaba, y Stripe mostraba siempre su

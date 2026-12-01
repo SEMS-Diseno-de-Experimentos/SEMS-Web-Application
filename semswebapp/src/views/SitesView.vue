@@ -21,6 +21,7 @@ import {
 } from "@/services/organizations.service";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
+import { isPlanQuotaError, isTrialEndedError } from "@/lib/plan";
 
 const qc = useQueryClient();
 const { user } = storeToRefs(useAuthStore());
@@ -157,12 +158,30 @@ const guardarPerfil = useMutation({
 
 const modalAbierto = ref(false);
 
+const errorLocal = ref("");
+
 const crearLocal = useMutation({
   mutationFn: (datos) => createSite(orgId.value, datos),
+  onMutate: () => {
+    errorLocal.value = "";
+  },
   onSuccess: (nuevo) => {
     qc.invalidateQueries({ queryKey: ["sites"] });
     modalAbierto.value = false;
     seleccionadoId.value = nuevo.siteId;
+  },
+  // Antes un rechazo dejaba el modal abierto sin explicacion.
+  onError: (error) => {
+    errorLocal.value = isTrialEndedError(error)
+      ? t("Tu prueba gratis terminó. Elige un plan para agregar locales.",
+        "Your free trial has ended. Choose a plan to add sites.")
+      : isPlanQuotaError(error)
+        ? t("Ya tienes los locales que incluye tu plan. Mejora tu plan para agregar otro.",
+          "You already have the sites your plan includes. Upgrade your plan to add another.")
+        : error?.response?.status === 409
+          ? t("Ya existe un local con ese código en tu organización.",
+            "A site with that code already exists in your organization.")
+          : t("No se pudo crear el local. Inténtalo de nuevo.", "Couldn't create the site. Please try again.");
   },
 });
 
@@ -646,7 +665,8 @@ const archivarZona = useMutation({
     <SiteModal
       v-if="modalAbierto"
       :loading="crearLocal.isPending.value"
-      @close="modalAbierto = false"
+      :error="errorLocal"
+      @close="modalAbierto = false; errorLocal = ''"
       @save="crearLocal.mutate($event)"
     />
   </div>

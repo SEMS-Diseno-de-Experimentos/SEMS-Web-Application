@@ -12,6 +12,9 @@ import { useLangStore } from "@/stores/lang";
 const props = defineProps({
   site: { type: Object, default: null },
   loading: { type: Boolean, default: false },
+  // Motivo por el que fallo el guardado; antes el modal quedaba abierto sin
+  // decir nada.
+  error: { type: String, default: "" },
 });
 
 const emit = defineEmits(["close", "save"]);
@@ -164,6 +167,13 @@ function onSubmit() {
           {{ editing ? t("Guardar", "Save") : t("Crear local", "Create site") }}
         </UiButton>
       </div>
+      <p
+        v-if="error"
+        role="alert"
+        class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+      >
+        {{ error }}
+      </p>
     </form>
   </UiModal>
 </template>

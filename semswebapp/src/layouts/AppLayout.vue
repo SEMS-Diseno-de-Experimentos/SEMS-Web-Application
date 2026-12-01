@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { useRoute } from "vue-router";
 import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
+import TrialBanner from "@/components/TrialBanner.vue";
 import { useLangStore } from "@/stores/lang";
 
 const route = useRoute();
@@ -32,6 +33,7 @@ const title = computed(() => {
         @menu="sidebarOpen = true"
       />
       <main class="mx-auto max-w-7xl p-5 lg:p-8">
+        <TrialBanner />
         <RouterView />
       </main>
     </div>

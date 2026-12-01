@@ -16,7 +16,7 @@ import { saveDeviceExtras } from "@/lib/deviceExtras";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 import { usePlanTier } from "@/composables/usePlan";
-import { DEVICE_LIMIT, TIER_LABEL, isPlanQuotaError } from "@/lib/plan";
+import { DEVICE_LIMIT, TIER_LABEL, isPlanQuotaError, isTrialEndedError } from "@/lib/plan";
 
 const qc = useQueryClient();
 const { user } = storeToRefs(useAuthStore());
@@ -128,6 +128,12 @@ const update = useMutation({
 const saveError = ref("");
 
 function motivo(error) {
+  if (isTrialEndedError(error)) {
+    return t(
+      "Tu prueba gratis terminó. Elige un plan para agregar dispositivos.",
+      "Your free trial has ended. Choose a plan to add devices."
+    );
+  }
   if (isPlanQuotaError(error)) {
     return t(
       `Este local ya tiene los dispositivos que incluye tu plan ${tierLabel.value}. Mejora tu plan o retira uno.`,
