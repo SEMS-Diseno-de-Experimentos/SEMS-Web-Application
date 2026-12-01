@@ -10,6 +10,7 @@ import UiButton from "./ui/UiButton.vue";
 import UiLoading from "./ui/UiLoading.vue";
 import UiErrorState from "./ui/UiErrorState.vue";
 import { getCommercialTariff, estimateBill } from "@/services/energy.service";
+import { trackEvent } from "@/services/tracking.service";
 import { getMyOrganization, listSites } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
 import { soles } from "@/lib/format";
@@ -65,6 +66,15 @@ const estimar = useMutation({
     maxDemandKw: Number(demandaMaxima.value || 0),
     contractedPowerKw: Number(local.value.contractedPowerKw),
   }),
+  // Ver la factura estimada alimenta la pregunta Q4: si se entiende que pesa
+  // mas en el recibo. Se marca si hubo exceso porque cambia lo que hay que ver.
+  onSuccess: () =>
+    trackEvent("bill_estimate_viewed", {
+      siteId: siteId.value,
+      properties: {
+        has_power_excess: Number(demandaMaxima.value || 0) > Number(local.value?.contractedPowerKw || 0),
+      },
+    }),
 });
 
 const estimacion = computed(() => estimar.data.value ?? null);

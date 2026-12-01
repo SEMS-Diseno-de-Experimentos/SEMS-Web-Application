@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { TrendingUp } from "lucide-vue-next";
 import UiCard from "@/components/ui/UiCard.vue";
@@ -9,6 +9,7 @@ import UiErrorState from "@/components/ui/UiErrorState.vue";
 import UiEmptyState from "@/components/ui/UiEmptyState.vue";
 import UiSegmented from "@/components/ui/UiSegmented.vue";
 import { getSiteComparison } from "@/services/energy.service";
+import { trackEvent } from "@/services/tracking.service";
 import { getMyOrganization } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
 import { soles, kwh as fmtKwh } from "@/lib/format";
@@ -44,6 +45,15 @@ const { data: comparacion, isLoading, isError } = useQuery({
 });
 
 const locales = computed(() => comparacion.value?.sites ?? []);
+
+// Comparacion entre locales: la evidencia de la Hipotesis 4 (seccion 8.2.1).
+watch(comparacion, (c) => {
+  if (!c) return;
+  trackEvent("site_comparison_viewed", {
+    properties: { site_count: c.sites?.length ?? 0, period_days: days.value },
+    onceKey: `comparison:${organizacion.value?.organizationId}:${days.value}`,
+  });
+});
 
 // El mas intensivo por potencia contratada, que es lo comparable. Si ningun
 // local tiene potencia registrada no se senala a ninguno.
