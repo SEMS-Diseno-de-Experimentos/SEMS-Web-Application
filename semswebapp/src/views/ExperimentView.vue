@@ -22,7 +22,12 @@ const { t } = useLangStore();
 
 const hace90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
 const desde = ref(hace90);
-const rango = computed(() => ({ from: desde.value ? `${desde.value}T00:00:00Z` : undefined }));
+const hasta = ref("");
+// Fin inclusivo: se pide hasta el comienzo del dia siguiente.
+const rango = computed(() => ({
+  from: desde.value ? `${desde.value}T00:00:00Z` : undefined,
+  to: hasta.value ? new Date(Date.parse(`${hasta.value}T00:00:00Z`) + 86400000).toISOString() : undefined,
+}));
 
 const { data: acceso, isLoading: cargandoAcceso } = useQuery({
   queryKey: ["experiment-access"],
@@ -30,7 +35,7 @@ const { data: acceso, isLoading: cargandoAcceso } = useQuery({
 });
 
 const { data: r, isLoading, isError } = useQuery({
-  queryKey: computed(() => ["experiment-results", desde.value]),
+  queryKey: computed(() => ["experiment-results", desde.value, hasta.value]),
   queryFn: () => getExperimentResults(rango.value),
   enabled: computed(() => Boolean(acceso.value?.analyst)),
 });
@@ -88,6 +93,14 @@ async function descargar() {
           <span class="mb-1 block font-medium">{{ t("Desde", "From") }}</span>
           <input
             v-model="desde"
+            type="date"
+            class="input-field"
+          >
+        </label>
+        <label class="text-sm text-slate-600 dark:text-slate-300">
+          <span class="mb-1 block font-medium">{{ t("Hasta", "To") }}</span>
+          <input
+            v-model="hasta"
             type="date"
             class="input-field"
           >
