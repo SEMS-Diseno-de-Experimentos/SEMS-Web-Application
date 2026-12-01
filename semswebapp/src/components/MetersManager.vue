@@ -18,7 +18,7 @@ import {
 import { getMyOrganization, listSites, listZones } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
 import { kwh as fmtKwh } from "@/lib/format";
-import { isPlanQuotaError } from "@/lib/plan";
+import { isPlanQuotaError, isTrialEndedError } from "@/lib/plan";
 
 const props = defineProps({ userId: { type: String, required: true } });
 
@@ -115,7 +115,12 @@ const link = useMutation({
   onError: (err) => {
     // El 409 del cupo no tiene nada que ver con el codigo de serie: decir
     // "revisa el codigo" mandaba al usuario a buscar un error que no existe.
-    error.value = isPlanQuotaError(err)
+    error.value = isTrialEndedError(err)
+      ? t(
+        "Tu prueba gratis terminó. Elige un plan para vincular medidores.",
+        "Your free trial has ended. Choose a plan to link meters."
+      )
+      : isPlanQuotaError(err)
       ? t(
         "Este local ya tiene los medidores que incluye tu plan. Mejora tu plan o desactiva uno.",
         "This site already has the meters your plan includes. Upgrade your plan or deactivate one."

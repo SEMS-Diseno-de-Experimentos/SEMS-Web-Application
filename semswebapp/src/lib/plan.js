@@ -72,11 +72,26 @@ export const DEVICE_LIMIT = {
 };
 
 /**
+ * El error es el 409 de una prueba gratis que ya vencio?
+ *
+ * Al vencer la prueba el backend deja el cupo en cero, y el aviso nombra el
+ * "plan" como "free trial (ended)". Se explica aparte porque la salida no es
+ * retirar algo sino elegir un plan.
+ *
+ * @param {unknown} error
+ */
+export function isTrialEndedError(error) {
+  const res = /** @type {any} */ (error)?.response;
+  return res?.status === 409 && /free trial/i.test(res?.data?.message ?? "");
+}
+
+/**
  * El error es el 409 del backend por agotar el cupo del plan?
  *
  * El servidor tambien responde 409 por un codigo repetido, y cada caso pide una
  * salida distinta (cambiar de plan o corregir el codigo). Se distinguen por el
- * mensaje, que en el cupo siempre dice "plan includes".
+ * mensaje, que en el cupo siempre dice "plan includes". Incluye el de la prueba
+ * vencida, que el backend expresa como un cupo de cero.
  *
  * @param {unknown} error
  */

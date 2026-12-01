@@ -65,6 +65,7 @@ const { data: invoices, isLoading: loadingInvoices, isError: errorInvoices } = u
 const subLabel = computed(() => ({
   ACTIVE: t("Activa", "Active"),
   TRIAL: t("Prueba gratis", "Free trial"),
+  EXPIRED: t("Prueba vencida", "Trial ended"),
   CANCELED: t("Cancelada", "Canceled"),
   PAST_DUE: t("Pago pendiente", "Past due"),
 }));
@@ -82,14 +83,18 @@ const invLabel = computed(() => ({
  * del pago: aplicarlo antes dejaria al usuario con un plan que no pago si
  * abandona la pasarela. Si es gratis, se cambia directo.
  */
+// En prueba (vigente o vencida) todavia no se ha pagado nada: el plan actual
+// tambien se puede pagar, y es como se sale de la prueba.
+const enPrueba = computed(() => ["TRIAL", "EXPIRED"].includes(sub.value?.status));
+
 const choose = useMutation({
   mutationFn: async (plan) => {
     if (plan.price > 0) {
-      // Se guarda el plan elegido para aplicarlo al regresar del pago.
-      localStorage.setItem(PENDING_PLAN_KEY, JSON.stringify({ planId: plan.id }));
+      // El plan lo aplica el servidor cuando Stripe confirma el cobro; el
+      // navegador ya no lo cambia al volver, porque no puede saber si se pago.
       const url = await createCheckoutSession({
         userId: user.value.id,
-        amount: plan.price,
+        planId: plan.id,
         subscriptionId: sub.value?.id,
         planName: plan.name,
       });
@@ -155,16 +160,11 @@ onMounted(() => {
   const params = new URLSearchParams(window.location.search);
 
   if (params.get("paid") === "1") {
-    const raw = localStorage.getItem(PENDING_PLAN_KEY);
-    if (raw) {
-      try {
-        const { planId } = JSON.parse(raw);
-        changePlan({ planId, subscriptionId: sub.value?.id, userId: user.value.id }).catch(() => {});
-      } catch {
-        /* dato corrupto: se ignora y se limpia igual */
-      }
-      localStorage.removeItem(PENDING_PLAN_KEY);
-    }
+    // El plan lo cambia el webhook de Stripe, que puede tardar unos segundos
+    // en llegar: se vuelve a preguntar un par de veces.
+    localStorage.removeItem(PENDING_PLAN_KEY);
+    [3000, 8000].forEach((ms) => setTimeout(
+      () => qc.invalidateQueries({ queryKey: ["subscription"] }), ms));
     paidMsg.value = t(
       "¡Pago realizado! Tu comprobante llegará por correo.",
       "Payment complete! Your receipt will arrive by email."
@@ -223,7 +223,15 @@ function isRemoving(id) {
           </div>
           <p class="mt-1 text-sm text-blue-100/80">
             {{ soles(sub.price) }} / {{ sub.period }}
-            <template v-if="sub.endsOn">
+            <template v-if="sub.status === 'TRIAL'">
+              · {{ t(`te quedan ${sub.trialDaysLeft} días de prueba gratis (hasta el ${sub.trialEndsOn})`,
+                     `${sub.trialDaysLeft} days left in your free trial (until ${sub.trialEndsOn})`) }}
+            </template>
+            <template v-else-if="sub.status === 'EXPIRED'">
+              · {{ t(`tu prueba gratis terminó el ${sub.trialEndsOn}. Elige un plan para seguir agregando locales y equipos`,
+                     `your free trial ended on ${sub.trialEndsOn}. Choose a plan to keep adding sites and devices`) }}
+            </template>
+            <template v-else-if="sub.endsOn">
               · {{ t("termina el", "ends on") }} {{ sub.endsOn }}
             </template>
             <template v-else-if="sub.renewalDate">
@@ -321,7 +329,7 @@ function isRemoving(id) {
 
           <div class="mt-6">
             <UiButton
-              v-if="sub?.planId === plan.id"
+              v-if="sub?.planId === plan.id && !enPrueba"
               variant="outline"
               class="w-full"
               disabled

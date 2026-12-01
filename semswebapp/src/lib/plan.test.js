@@ -50,3 +50,20 @@ describe("isPlanQuotaError", () => {
     expect(isPlanQuotaError(undefined)).toBe(false);
   });
 });
+
+describe("isTrialEndedError", () => {
+  const respuesta = (status, message) => ({ response: { status, data: { message } } });
+
+  it("reconoce el 409 de la prueba vencida y lo sigue contando como cupo", async () => {
+    const { isTrialEndedError } = await import("./plan");
+    const err = respuesta(409,
+      "the free trial (ended) plan includes 0 site(s); change the plan to register another one");
+    expect(isTrialEndedError(err)).toBe(true);
+    expect(isPlanQuotaError(err)).toBe(true);
+  });
+
+  it("un cupo normal no es una prueba vencida", async () => {
+    const { isTrialEndedError } = await import("./plan");
+    expect(isTrialEndedError(respuesta(409, "the Básico plan includes 10 device(s) per site"))).toBe(false);
+  });
+});
