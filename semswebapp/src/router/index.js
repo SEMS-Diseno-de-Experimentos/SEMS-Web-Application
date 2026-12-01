@@ -65,6 +65,7 @@ const routes = [
       // a los locales en vez de a un 404.
       { path: "household", redirect: { name: "sites" } },
       { path: "settings", name: "settings", component: () => import("@/views/SettingsView.vue"), meta: { title: ["Configuración", "Settings"] } },
+      { path: "experiment", name: "experiment", component: () => import("@/views/ExperimentView.vue"), meta: { title: ["Experimento", "Experiment"] } },
     ],
   },
   {

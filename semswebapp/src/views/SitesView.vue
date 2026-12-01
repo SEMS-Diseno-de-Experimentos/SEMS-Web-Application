@@ -14,6 +14,7 @@ import UiErrorState from "@/components/ui/UiErrorState.vue";
 import SiteModal from "@/components/SiteModal.vue";
 import MembersCard from "@/components/MembersCard.vue";
 import SiteMetersCard from "@/components/SiteMetersCard.vue";
+import ExperimentEnrollmentCard from "@/components/ExperimentEnrollmentCard.vue";
 import {
   getMyOrganization, createOrganization, updateOrganization,
   listSites, createSite, updateSite, archiveSite,
@@ -654,6 +655,11 @@ const archivarZona = useMutation({
         v-if="seleccionado"
         :site-id="seleccionado.siteId"
         :zones="zones ?? []"
+      />
+
+      <ExperimentEnrollmentCard
+        v-if="seleccionado"
+        :site-id="seleccionado.siteId"
       />
 
       <MembersCard
