@@ -21,13 +21,34 @@ const BASE = "/api/v1";
  * una vez y pasandola a cada calculo, el panel hace una peticion donde antes
  * hacia cuatro identicas.
  */
-export async function getReadingsRaw(userId, limit = 200) {
+/** Dias de historia que cubren el mes en curso, el anterior y el reporte de 30 dias. */
+export const READINGS_WINDOW_DAYS = 62;
+
+/**
+ * Lecturas crudas del usuario en la ventana de dias pedida, la mas reciente
+ * primero.
+ *
+ * Antes se pedian "las ultimas 200", y con eso se calculaba el gasto del mes,
+ * el grafico de 14 dias, la comparacion de quincenas y el reporte de 30 dias.
+ * Con siete equipos 200 lecturas son tres dias; con un medidor real que reporta
+ * cada 15 minutos, unas horas. Todo lo demas se quedaba corto sin avisar. Se
+ * pide por rango de fechas, que es lo que de verdad necesita cada pantalla.
+ */
+export async function getReadingsRaw(userId, days = READINGS_WINDOW_DAYS) {
   if (DEMO_MODE) {
     await delay();
     return demoRawReadings();
   }
-  const { data } = await api.get(`${BASE}/energy-readings/user/${userId}`, { params: { limit } });
-  return data ?? [];
+  const to = new Date();
+  const from = new Date(to.getTime() - days * 86_400_000);
+  const { data } = await api.get(`${BASE}/energy-readings/range`, {
+    params: { userId, from: from.toISOString(), to: to.toISOString() },
+  });
+  // El rango llega de la mas antigua a la mas reciente; las pantallas leen la
+  // ultima lectura en la primera posicion, como devolvia el endpoint anterior.
+  return [...(data ?? [])].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
 }
 
 /**

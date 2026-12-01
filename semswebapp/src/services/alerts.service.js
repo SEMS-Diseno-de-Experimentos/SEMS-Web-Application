@@ -10,8 +10,14 @@ function str(...vals) {
   for (const v of vals) if (typeof v === "string" && v) return v;
   return "";
 }
+// Las alertas de demanda llegan como WARNING (cerca del limite contratado) y
+// CRITICAL (ya por encima). Antes ambas caian en MEDIUM, de modo que el aviso
+// mas caro del producto —el que dispara el cargo por potencia de todo el mes—
+// se veia igual que un umbral cualquiera.
 function normSeverity(s) {
   const u = String(s ?? "").toUpperCase();
+  if (u === "CRITICAL") return "HIGH";
+  if (u === "WARNING") return "MEDIUM";
   return u === "HIGH" || u === "MEDIUM" || u === "LOW" ? u : "MEDIUM";
 }
 function normStatus(s) {
@@ -30,6 +36,7 @@ function normType(t) {
   const s = String(t ?? "").toLowerCase();
   if (s.includes("anomaly")) return "ANOMALY";
   if (s.includes("inactiv")) return "INACTIVITY";
+  if (s.includes("demand")) return "DEMAND";
   return "THRESHOLD";
 }
 

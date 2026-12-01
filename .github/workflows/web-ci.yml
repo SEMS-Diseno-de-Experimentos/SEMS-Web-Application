@@ -26,5 +26,9 @@ jobs:
         working-directory: semswebapp
       - run: npm run lint
         working-directory: semswebapp
+      # Pruebas de la logica de la web (cupos, formato, agregados de consumo y
+      # el contrato con la API). Antes solo se comprobaba que compilara.
+      - run: npm test
+        working-directory: semswebapp
       - run: npm run build
         working-directory: semswebapp

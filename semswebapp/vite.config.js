@@ -12,4 +12,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // Pruebas de la logica que no depende del navegador: cupos de plan, formato,
+  // agregados de consumo y el contrato con la API. Se ejecutan en Node.
+  test: {
+    include: ["src/**/*.test.js"],
+    environment: "node",
+  },
 });
