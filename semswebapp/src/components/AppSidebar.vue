@@ -3,9 +3,10 @@ import { computed } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { storeToRefs } from "pinia";
 import {
-  LayoutDashboard, Cpu, Activity, LineChart, Bell, FileText, Building2, CreditCard, Zap, X, Lock,
+  LayoutDashboard, Cpu, Activity, LineChart, Bell, FileText, Building2, CreditCard, Zap, X, Lock, FlaskConical,
 } from "lucide-vue-next";
 import { getMySubscription } from "@/services/subscriptions.service";
+import { getExperimentAccess } from "@/services/experiments.service";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 import { usePlanTier } from "@/composables/usePlan";
@@ -23,6 +24,13 @@ const tier = usePlanTier();
 // `exact` en "/" es necesario: vue-router considera activa una ruta cuando es
 // prefijo de la actual, asi que sin esto "Resumen" saldria resaltado en todas
 // las paginas.
+const { data: acceso } = useQuery({
+  queryKey: ["experiment-access"],
+  queryFn: getExperimentAccess,
+  enabled: computed(() => Boolean(user.value)),
+  staleTime: 10 * 60 * 1000,
+});
+
 const nav = computed(() => [
   { to: "/", label: t("Resumen", "Overview"), icon: LayoutDashboard, exact: true },
   { to: "/devices", label: t("Dispositivos", "Devices"), icon: Cpu },
@@ -32,6 +40,8 @@ const nav = computed(() => [
   { to: "/reports", label: t("Reportes", "Reports"), icon: FileText, min: "pro" },
   { to: "/subscription", label: t("Suscripción", "Subscription"), icon: CreditCard },
   { to: "/sites", label: t("Locales", "Sites"), icon: Building2 },
+  // Solo para quien analiza el experimento; al resto no le dice nada.
+  ...(acceso.value?.analyst ? [{ to: "/experiment", label: t("Experimento", "Experiment"), icon: FlaskConical }] : []),
 ]);
 
 // Comparte clave de cache con la pagina de Suscripcion: no genera peticion extra.

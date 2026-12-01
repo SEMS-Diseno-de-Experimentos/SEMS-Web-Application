@@ -8,6 +8,7 @@ import UiErrorState from "@/components/ui/UiErrorState.vue";
 import UiEmptyState from "@/components/ui/UiEmptyState.vue";
 import UiSegmented from "@/components/ui/UiSegmented.vue";
 import { getZoneConsumption } from "@/services/energy.service";
+import { trackEvent } from "@/services/tracking.service";
 import { getMyOrganization, listSites } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
 import { soles, kwh as fmtKwh } from "@/lib/format";
@@ -53,6 +54,17 @@ const { data: desglose, isLoading, isError } = useQuery({
   queryKey: computed(() => ["zone-consumption", siteId.value, days.value]),
   queryFn: () => getZoneConsumption(siteId.value, days.value),
   enabled: computed(() => Boolean(siteId.value)),
+});
+
+// Vista del desglose por zona: es lo que mide la pregunta Q5 del experimento.
+// Una vez por local y periodo en la sesion, no en cada refresco de la consulta.
+watch(desglose, (d) => {
+  if (!d) return;
+  trackEvent("zone_breakdown_viewed", {
+    siteId: siteId.value,
+    properties: { zone_count: d.zones.length, period_days: days.value },
+    onceKey: `zone:${siteId.value}:${days.value}`,
+  });
 });
 
 // El reparto incluye los medidores que aun no tienen zona: omitirlos haria que

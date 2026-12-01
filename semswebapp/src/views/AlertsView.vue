@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { storeToRefs } from "pinia";
 import { Bell, Gauge, Check, LoaderCircle, Plus } from "lucide-vue-next";
@@ -23,6 +24,7 @@ import {
   updateNotificationPreference,
 } from "@/services/alerts.service";
 import { listDevices } from "@/services/devices.service";
+import { markEpisodeOpened } from "@/services/experiments.service";
 import { kwh as fmtKwh } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
@@ -30,6 +32,20 @@ import { useLangStore } from "@/stores/lang";
 const qc = useQueryClient();
 const { user } = storeToRefs(useAuthStore());
 const { t } = useLangStore();
+const route = useRoute();
+const router = useRouter();
+
+// El correo de una alerta de demanda trae ?episode=<id>. Abrir la pagina desde
+// ese enlace es la apertura del aviso que mide el experimento (alert_opened).
+// Se quita de la URL enseguida: recargar la pagina no es abrir el aviso otra vez.
+onMounted(async () => {
+  const episodio = route.query.episode;
+  if (typeof episodio !== "string" || !episodio) return;
+  await markEpisodeOpened(episodio, "email");
+  const resto = { ...route.query };
+  delete resto.episode;
+  router.replace({ query: resto });
+});
 
 const STATUS_COLOR = { ACTIVE: "rose", ACKNOWLEDGED: "amber", RESOLVED: "green" };
 
