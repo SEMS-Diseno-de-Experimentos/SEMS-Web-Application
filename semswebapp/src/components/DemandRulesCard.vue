@@ -12,6 +12,7 @@ import UiErrorState from "./ui/UiErrorState.vue";
 import { listDemandRules, createDemandRule, evaluateDemand } from "@/services/demand.service";
 import { getMyOrganization, listSites } from "@/services/organizations.service";
 import { useLangStore } from "@/stores/lang";
+import { textoEn } from "@/lib/alertText";
 
 /**
  * Aviso de demanda: la pieza que diferencia al producto.
@@ -26,7 +27,9 @@ import { useLangStore } from "@/stores/lang";
  */
 const props = defineProps({ userId: { type: String, required: true } });
 
-const { t } = useLangStore();
+const langStore = useLangStore();
+const { t } = langStore;
+const lang = computed(() => langStore.lang);
 const qc = useQueryClient();
 
 const siteId = ref("");
@@ -298,14 +301,14 @@ const colorDeSeveridad = (s) => SEVERIDAD[String(s ?? "").toLowerCase()] ?? "sla
               <div class="flex items-center gap-2">
                 <TriangleAlert class="h-4 w-4 text-amber-500" />
                 <p class="font-semibold text-slate-900 dark:text-white">
-                  {{ a.title }}
+                  {{ textoEn(a, lang).title }}
                 </p>
                 <UiBadge :color="colorDeSeveridad(a.severity)">
                   {{ a.severity }}
                 </UiBadge>
               </div>
               <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {{ a.message }}
+                {{ textoEn(a, lang).message }}
               </p>
             </li>
           </ul>

@@ -1,4 +1,5 @@
 import { api, DEMO_MODE, delay } from "@/lib/api";
+import { espanolDe } from "@/lib/alertText";
 
 // Modulo de alertas del backend. Sus recursos responden en snake_case.
 const BASE = "/api/v1";
@@ -129,6 +130,7 @@ export async function evaluateDemand(siteId, demandKw) {
     alertId: a.alert_id,
     title: a.title,
     message: a.message,
+    es: espanolDe(a),
     severity: a.severity,
     triggeredAt: a.triggered_at,
   }));
