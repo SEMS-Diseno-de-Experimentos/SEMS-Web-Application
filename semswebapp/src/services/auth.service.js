@@ -160,6 +160,18 @@ export async function updateProfile({ fullName, segment }) {
   return mapUser(data);
 }
 
+/**
+ * Borra la cuenta de quien esta conectado. La organizacion y sus locales se
+ * quedan para el resto de miembros; la suscripcion se cancela.
+ */
+export async function deleteAccount() {
+  if (DEMO_MODE) {
+    await delay(300);
+    return;
+  }
+  await api.delete("/api/v1/users/me");
+}
+
 // --- Recuperacion de cuenta y verificacion (RF-NOT-03 / RF-AUTH-01) ---
 
 /**

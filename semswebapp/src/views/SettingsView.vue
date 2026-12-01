@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from "vue";
 import { storeToRefs } from "pinia";
-import { User as UserIcon, Mail, Shield, Save, Check, Sun, Moon, Languages, Users } from "lucide-vue-next";
+import { User as UserIcon, Mail, Shield, Save, Check, Sun, Moon, Languages, Users, Trash2 } from "lucide-vue-next";
 import UiCard from "@/components/ui/UiCard.vue";
 import UiCardTitle from "@/components/ui/UiCardTitle.vue";
 import UiBadge from "@/components/ui/UiBadge.vue";
@@ -59,6 +59,32 @@ async function onSave() {
     );
   } finally {
     saving.value = false;
+  }
+}
+
+// Baja de cuenta. Se confirma escribiendo el correo y no con un dialogo del
+// navegador: un clic de mas no puede borrar una cuenta, y escribirlo obliga a
+// leer lo que se esta haciendo.
+const confirmando = ref(false);
+const correoConfirmado = ref("");
+const borrando = ref(false);
+const errorBaja = ref("");
+const puedeBorrar = computed(
+  () => correoConfirmado.value.trim().toLowerCase() === (user.value?.email ?? "").toLowerCase()
+);
+
+async function onDelete() {
+  if (!puedeBorrar.value) return;
+  borrando.value = true;
+  errorBaja.value = "";
+  try {
+    await authStore.deleteAccount();
+  } catch {
+    errorBaja.value = t(
+      "No se pudo borrar la cuenta. Inténtalo de nuevo.",
+      "Couldn't delete the account. Please try again."
+    );
+    borrando.value = false;
   }
 }
 
@@ -285,6 +311,70 @@ const segments = computed(() => [
               </button>
             </div>
           </div>
+        </UiCard>
+
+        <!-- Baja de cuenta -->
+        <UiCard>
+          <UiCardTitle>
+            {{ t("Eliminar cuenta", "Delete account") }}
+            <template #action>
+              <Trash2 class="h-4 w-4 text-red-400" />
+            </template>
+          </UiCardTitle>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            {{ t(
+              "Se borran tu usuario, tus metas y tus preferencias, y se cancela tu suscripción. Los locales y sus datos se quedan en la organización para el resto de miembros. No se puede deshacer.",
+              "Your user, goals and preferences are deleted and your subscription is cancelled. Sites and their data stay with the organization for the other members. This cannot be undone.",
+            ) }}
+          </p>
+
+          <UiButton
+            v-if="!confirmando"
+            variant="outline"
+            class="mt-4"
+            @click="confirmando = true"
+          >
+            {{ t("Eliminar mi cuenta", "Delete my account") }}
+          </UiButton>
+
+          <form
+            v-else
+            class="mt-4 space-y-3"
+            @submit.prevent="onDelete"
+          >
+            <UiField :label="t(`Escribe ${user?.email} para confirmar`, `Type ${user?.email} to confirm`)">
+              <input
+                v-model="correoConfirmado"
+                type="email"
+                autocomplete="off"
+                class="input-field"
+              >
+            </UiField>
+            <p
+              v-if="errorBaja"
+              role="alert"
+              class="text-sm font-semibold text-red-600 dark:text-red-400"
+            >
+              {{ errorBaja }}
+            </p>
+            <div class="flex gap-2">
+              <UiButton
+                variant="outline"
+                type="button"
+                @click="confirmando = false; correoConfirmado = ''"
+              >
+                {{ t("Cancelar", "Cancel") }}
+              </UiButton>
+              <button
+                type="submit"
+                :disabled="!puedeBorrar || borrando"
+                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {{ t("Eliminar definitivamente", "Delete permanently") }}
+              </button>
+            </div>
+          </form>
         </UiCard>
       </div>
     </div>

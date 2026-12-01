@@ -103,6 +103,12 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  /** Borra la cuenta en el servidor y sale como en un logout. */
+  async function deleteAccount() {
+    await authService.deleteAccount();
+    logout();
+  }
+
   function logout() {
     tokenStore.clear();
     localStorage.removeItem(USER_KEY);
@@ -122,6 +128,7 @@ export const useAuthStore = defineStore("auth", () => {
     loginWithGoogle,
     register,
     updateProfile,
+    deleteAccount,
     logout,
   };
 });
