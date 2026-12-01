@@ -117,7 +117,7 @@ async function onGoogle(idToken) {
         to="/register"
         class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
       >
-        {{ t("Regístrate gratis", "Sign up free") }}
+        {{ t("Prueba 30 días gratis", "Try it free for 30 days") }}
       </RouterLink>
     </p>
 

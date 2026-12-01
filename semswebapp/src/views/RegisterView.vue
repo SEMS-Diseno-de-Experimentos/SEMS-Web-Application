@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { LoaderCircle } from "lucide-vue-next";
 import AuthShell from "@/components/AuthShell.vue";
@@ -9,6 +9,12 @@ import { useAuthStore } from "@/stores/auth";
 import { useLangStore } from "@/stores/lang";
 
 const router = useRouter();
+const route = useRoute();
+
+// La landing manda ?segment=chain o ?segment=single-site segun el boton que se
+// pulso. Antes se ignoraba y la cuenta nacia sin segmento.
+const SEGMENTO = { chain: "RETAIL_CHAIN", "single-site": "INDEPENDENT" };
+const segment = SEGMENTO[String(route.query.segment ?? "")];
 const authStore = useAuthStore();
 const { loading } = storeToRefs(authStore);
 const { t } = useLangStore();
@@ -21,7 +27,7 @@ const error = ref("");
 async function onSubmit() {
   error.value = "";
   try {
-    await authStore.register(fullName.value, email.value, password.value);
+    await authStore.register(fullName.value, email.value, password.value, segment);
     router.push("/");
   } catch {
     error.value = t(
@@ -88,7 +94,7 @@ async function onSubmit() {
           v-if="loading"
           class="h-4 w-4 animate-spin"
         />
-        {{ t("Crear cuenta gratis", "Create free account") }}
+        {{ t("Empezar prueba gratis", "Start free trial") }}
       </button>
     </form>
 
