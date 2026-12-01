@@ -35,3 +35,24 @@ describe("aggregateByDay", () => {
     expect(dias).toEqual([{ date: "2026-11-28", kwh: 4, cost: 0 }]);
   });
 });
+
+describe("getReadingsRaw", () => {
+  it("pide la ventana de dias por rango y devuelve la lectura mas reciente primero", async () => {
+    const { api } = await import("@/lib/api");
+    const { getReadingsRaw } = await import("./energy.service");
+    api.get = vi.fn().mockResolvedValue({ data: [
+      { timestamp: "2026-11-01T10:00:00Z" },
+      { timestamp: "2026-11-30T10:00:00Z" },
+    ] });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-30T15:00:00Z"));
+
+    const lecturas = await getReadingsRaw("u1", 62);
+
+    expect(api.get).toHaveBeenCalledWith("/api/v1/energy-readings/range", {
+      params: { userId: "u1", from: "2026-09-29T15:00:00.000Z", to: "2026-11-30T15:00:00.000Z" },
+    });
+    expect(lecturas[0].timestamp).toBe("2026-11-30T10:00:00Z");
+    vi.useRealTimers();
+  });
+});
