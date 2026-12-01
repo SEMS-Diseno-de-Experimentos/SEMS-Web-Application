@@ -119,13 +119,19 @@ const equipos = computed(() => props.consumption ?? []);
               {{ d.deviceName }}
               <span class="text-xs text-slate-400">{{ fmtKwh(d.kwh) }}</span>
             </span>
-            <input
-              v-model.number="goals.perDevice[d.deviceId]"
-              type="number"
-              min="0"
-              class="input-field w-28"
-              :placeholder="t('kWh', 'kWh')"
-            >
+            <!-- El ancho va en un contenedor: .input-field fija width: 100% y
+                 un w-28 en el propio campo perdia, asi que la caja se comia la
+                 fila y el nombre del equipo quedaba en cero. -->
+            <div class="w-28 shrink-0">
+              <input
+                v-model.number="goals.perDevice[d.deviceId]"
+                type="number"
+                min="0"
+                class="input-field"
+                :aria-label="t(`Meta de ${d.deviceName} en kWh`, `${d.deviceName} goal in kWh`)"
+                :placeholder="t('kWh', 'kWh')"
+              >
+            </div>
           </li>
         </ul>
       </div>
